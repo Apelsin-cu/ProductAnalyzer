@@ -1,50 +1,254 @@
-# Welcome to your Expo app 👋
+# 🥗 Product Analyzer - Анализатор пищевых продуктов
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61dafb?style=flat-square&logo=react)
+![Expo](https://img.shields.io/badge/Expo-54.0.33-000020?style=flat-square&logo=expo)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9.2-3178c6?style=flat-square&logo=typescript)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
-## Get started
+> Мобильное приложение для анализа пищевых продуктов, отслеживания калорий и макронутриентов в реальном времени
 
-1. Install dependencies
+## 📱 Описание
 
-   ```bash
-   npm install
-   ```
+**Product Analyzer** - это полнофункциональное приложение для Android, которое помогает пользователям:
 
-2. Start the app
+- 🔍 **Поиск продуктов** по названию через огромную базу данных (более 3 млн продуктов)
+- 📊 **Анализ питательной ценности** каждого продукта (белки, жиры, углеводы, калории)
+- 📈 **Отслеживание дневной статистики** макронутриентов с визуализацией прогресса
+- 💾 **Сохранение истории** добавленных продуктов в локальную базу данных
+- ⚠️ **Управление аллергенами** - пользователи могут указать свои аллергии и получать предупреждения
+- ⭐ **Оценка качества** продуктов (Nutriscore, качество-индекс от 0-100)
+- 🎨 **Красивый Material Design 3** интерфейс с градиентами и анимациями
 
-   ```bash
-   npx expo start
-   ```
+## 🌐 OpenFoodFacts API - Источник данных
 
-In the output, you'll find options to open the app in a
+Приложение использует **OpenFoodFacts API v2** - самую большую открытую базу данных о продуктах питания:
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### Используемые API endpoints:
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+https://world.openfoodfacts.org/api/v2/search          # Поиск по названию
+https://world.openfoodfacts.org/api/v2/product/{code}  # Получение по штрих-коду
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### Какие данные получаются от API:
 
-## Learn more
+**Основная информация:**
+- Название продукта, бренд, категория, страна происхождения
+- Фотографии упаковки продукта
 
-To learn more about developing your project with Expo, look at the following resources:
+**Пищевая ценность (на 100г):**
+- Энергетическая ценность (ккал)
+- Белки (g), Жиры (g), Углеводы (g)
+- Клетчатка, Сахар, Соль
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+**Качество:**
+- Nutriscore (A-E буквенная оценка)
+- Ингредиенты и потенциальные аллергены
+- Штрих-коды для поиска
 
-## Join the community
+### Пример API запроса:
 
-Join our community of developers creating universal apps.
+```bash
+GET https://world.openfoodfacts.org/api/v2/search?q=молоко&page=0&page_size=20
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### Пример ответа JSON:
+
+```json
+{
+  "products": [
+    {
+      "id": "737628064144",
+      "product_name": "Молоко коровье 3.2%",
+      "brands": "Простоквашино",
+      "energy_kcal_100g": 64,
+      "proteins_100g": 3.2,
+      "fat_100g": 3.2,
+      "carbohydrates_100g": 4.7,
+      "nutriscore_grade": "a",
+      "image_front_url": "https://...",
+      "ingredients": "молоко коровье"
+    }
+  ],
+  "count": 245,
+  "page": 0
+}
+```
+
+### Где API используется в приложении:
+
+**📁 src/api/openFoodFactsAPI.ts:**
+```typescript
+// searchProducts() - поиск по названию продукта
+// getProductByCode() - получение продукта по штрих-коду
+// Обработка ошибок и парсинг JSON ответов
+```
+
+**📁 src/screens/SearchScreen.tsx:**
+```typescript
+// Вызов API при вводе в поле поиска
+// Отображение результатов в сетке карточек
+// Загрузка полной информации при клике на продукт
+```
+
+**📁 src/utils/nutritionUtils.ts:**
+```typescript
+// Обработка данных с API:
+// - calculateQualityScore() - преобразование Nutriscore в 0-100
+// - getNutritionQuality() - анализ питательной ценности
+// - calculateNutrients() - пересчет на размер порции
+// - checkAllergenMatch() - проверка аллергенов
+```
+
+## 🏗️ Архитектура проекта
+
+```
+ProductAnalyzer/
+├── src/
+│   ├── api/
+│   │   └── openFoodFactsAPI.ts          # 🌐 Клиент для API запросов
+│   ├── screens/
+│   │   ├── SearchScreen.tsx             # 🔍 Поиск продуктов
+│   │   └── DailyStatsScreen.tsx         # 📊 Статистика рациона
+│   ├── components/
+│   │   ├── ProductCard.tsx              # 🎴 Карточка в сетке
+│   │   └── ProductDetails.tsx           # 📋 Модальное окно
+│   ├── services/
+│   │   └── databaseService.ts           # 💾 SQLite операции
+│   ├── types/
+│   │   └── Product.ts                   # 📝 TypeScript интерфейсы
+│   ├── utils/
+│   │   └── nutritionUtils.ts            # 🧮 Расчеты данных
+│   └── App.tsx                          # 🎯 Main app с навигацией
+├── app.json                             # Expo конфигурация
+├── tsconfig.json                        # TypeScript конфигурация
+└── package.json                         # Зависимости
+```
+
+## 🛠️ Используемые технологии
+
+### Frontend Framework
+- **React Native 0.81.5** - кроссплатформенный фреймворк
+- **Expo 54** - платформа для разработки и деплоя
+- **TypeScript 5.9** - типизированный JavaScript
+- **React Navigation 7** - навигация между экранами
+
+### UI компоненты
+- **React Native Paper** - Material Design компоненты
+- **expo-linear-gradient** - красивые градиентные фоны
+- **@expo/vector-icons** - иконки Material Community
+
+### Данные и API
+- **Axios 1.13** - HTTP клиент для API запросов
+- **expo-sqlite** - локальная база данных SQLite
+- **OpenFoodFacts API v2** - база 3+ млн продуктов
+
+### Build и Deployment
+- **EAS CLI** - облачная сборка Android APK
+- **Gradle** - Android сборка система
+
+## 🚀 Быстрый старт
+
+### Требования
+- Node.js 18+ и npm
+- Git
+
+### Установка и запуск
+
+```bash
+# Клонировать репозиторий
+git clone https://github.com/yourusername/ProductAnalyzer.git
+cd ProductAnalyzer
+
+# Установить зависимости
+npm install
+
+# Запустить dev сервер
+npx expo start
+
+# На телефоне:
+# - Загрузить Expo Go приложение
+# - Отсканировать QR код из терминала
+# - Приложение откроется в Expo Go
+```
+
+### Для локальной сборки Android
+
+```bash
+# Требуется Android SDK
+npm run android
+```
+
+### Для облачной сборки (EAS)
+
+```bash
+# Требуется Expo аккаунт
+npx eas build --platform android
+```
+
+## 📲 Функциональность
+
+### 🔍 Экран поиска (Search Screen)
+- Красивая шапка с градиентом (синий → фиолетовый)
+- Поле поиска с иконкой и кросс кнопкой
+- Сетка 2 колонки с карточками продуктов
+- Каждая карточка показывает:
+  - 📸 Фото продукта
+  - 📝 Название и бренд
+  - 🔢 Калории, белки, жиры, углеводы
+  - ⭐ Оценку качества (Nutriscore A-E)
+  - 📊 Качество-индекс (0-100)
+- 👆 Клик на карточку = модальное окно с полной информацией
+
+### 📊 Экран статистики (Daily Stats Screen)
+- Заголовок с датой и красивым градиентом
+- **Карточки макронутриентов:**
+  - 🔥 Калории (целевое: 2500 ккал)
+  - 💪 Белки (целевое: 75г)
+  - 🍖 Жиры (целевое: 70г)
+  - 🍞 Углеводы (целевое: 300г)
+- Визуальный прогресс-бар для каждого макроса
+  - 🟢 Зеленый если < 80%
+  - 🟠 Оранжевый если 80-100%
+  - 🔴 Красный если > 100%
+- 📋 Список всех добавленных сегодня продуктов
+- 🗑️ Кнопка удалить продукт
+
+### 📋 Детали продукта (Modal)
+- Полное изображение продукта
+- Описание: название, бренд, категория
+- Все макронутриенты
+- Выбор размера порции (по умолчанию 100г)
+- Предупреждение об аллергенах (если указаны)
+- ➕ Кнопка "Добавить в рацион"
+- Список ингредиентов
+
+## 💡 Особенности
+
+✅ **OpenFoodFacts API** - открытая, бесплатная, без аутентификации  
+✅ **Огромная база** - более 3 млн продуктов со всего мира  
+✅ **Многоязычность** - продукты на разных языках  
+✅ **Offline-first** - локальная SQLite база для работы без интернета  
+✅ **Material Design 3** - современный красивый интерфейс  
+✅ **TypeScript** - полная типизация для безопасности  
+✅ **Cross-platform** - iOS и Android через Expo  
+✅ **Без личных данных** - все сохраняется локально на устройстве  
+
+## 📝 Лицензия
+
+MIT License - свободно используйте, модифицируйте и распространяйте!
+
+## 🔐 Приватность
+
+✅ **Не собирает личные данные**  
+✅ **Все данные хранятся локально** на устройстве  
+✅ **API запросы идут напрямую** к OpenFoodFacts  
+✅ **Открытый исходный код** - смотрите что делает приложение  
+
+## 📧 Контакты
+
+Вопросы и предложения приветствуются! Создавайте issues на GitHub.
+
+---
+
+**Made with ❤️ for healthy lifestyle and nutrition tracking**
